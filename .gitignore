@@ -29,6 +29,12 @@ build/
 !**/src/main/**/build/
 !**/src/test/**/build/
 
+# Arquivos gerados durante os testes do Project 07
+tests/*.asm
+tests/**/*.asm
+tests/*.out
+tests/**/*.out
+
 ### VS Code ###
 .vscode/
 
