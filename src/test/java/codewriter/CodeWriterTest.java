@@ -1,13 +1,11 @@
 package codewriter;
 
+import org.junit.jupiter.api.Test;
+
 import java.io.IOException;
 import java.io.StringWriter;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
 class CodeWriterTest {
 
     @Test
@@ -590,5 +588,59 @@ class CodeWriterTest {
         } catch (IOException e) {
             fail("Não deveria ocorrer erro de escrita.", e);
         }
+    }
+
+    @Test
+    void deveTraduzirReturn() throws IOException {
+        StringWriter output = new StringWriter();
+
+        try (CodeWriter writer = new CodeWriter(output)) {
+            writer.writeReturn();
+        }
+
+        assertEquals("""
+                @LCL
+                D=M
+                @R13
+                M=D
+                @5
+                A=D-A
+                D=M
+                @R14
+                M=D
+                @SP
+                AM=M-1
+                D=M
+                @ARG
+                A=M
+                M=D
+                @ARG
+                D=M+1
+                @SP
+                M=D
+                @R13
+                AM=M-1
+                D=M
+                @THAT
+                M=D
+                @R13
+                AM=M-1
+                D=M
+                @THIS
+                M=D
+                @R13
+                AM=M-1
+                D=M
+                @ARG
+                M=D
+                @R13
+                AM=M-1
+                D=M
+                @LCL
+                M=D
+                @R14
+                A=M
+                0;JMP
+                """, output.toString());
     }
 }

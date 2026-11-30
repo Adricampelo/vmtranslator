@@ -104,6 +104,10 @@ public class Main {
                             );
                             break;
 
+                        case "C_RETURN":
+                            writer.writeReturn();
+                            break;
+
                         default:
                             throw new IllegalArgumentException(
                                     "Tipo de comando desconhecido: "

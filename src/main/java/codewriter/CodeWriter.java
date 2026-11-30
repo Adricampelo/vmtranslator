@@ -319,6 +319,7 @@ public class CodeWriter implements AutoCloseable {
 
     // Controle de fluxo: label, goto e if-goto
 
+
     public void writeLabel(String label) throws IOException {
         output.write("(" + scopedLabel(label) + ")\n");
     }
@@ -347,9 +348,9 @@ public class CodeWriter implements AutoCloseable {
         return currentFunction + "$" + label;
     }
 
-    // ---------------------------------------------------------------
+
     // Declaração de função: function f nVars
-    // ---------------------------------------------------------------
+
 
     public void writeFunction(String functionName, int numLocals)
             throws IOException {
@@ -366,6 +367,7 @@ public class CodeWriter implements AutoCloseable {
         currentFunction = functionName;
 
         output.write("(" + functionName + ")\n");
+
 
         for (int i = 0; i < numLocals; i++) {
             output.write("@SP\n");
@@ -431,6 +433,50 @@ public class CodeWriter implements AutoCloseable {
 
         // (retAddr)
         output.write("(" + returnLabel + ")\n");
+    }
+
+    // Retorno de função: return
+
+    public void writeReturn() throws IOException {
+
+        // endFrame = LCL (guardado em R13)
+        output.write("@LCL\n");
+        output.write("D=M\n");
+        output.write("@R13\n");
+        output.write("M=D\n");
+
+
+        output.write("@5\n");
+        output.write("A=D-A\n");
+        output.write("D=M\n");
+        output.write("@R14\n");
+        output.write("M=D\n");
+
+        // *ARG = pop()
+        writePopD();
+        output.write("@ARG\n");
+        output.write("A=M\n");
+        output.write("M=D\n");
+
+        // SP = ARG + 1
+        output.write("@ARG\n");
+        output.write("D=M+1\n");
+        output.write("@SP\n");
+        output.write("M=D\n");
+
+
+        for (String segment : new String[] {"THAT", "THIS", "ARG", "LCL"}) {
+            output.write("@R13\n");
+            output.write("AM=M-1\n");
+            output.write("D=M\n");
+            output.write("@" + segment + "\n");
+            output.write("M=D\n");
+        }
+
+        // goto retAddr
+        output.write("@R14\n");
+        output.write("A=M\n");
+        output.write("0;JMP\n");
     }
 
     @Override
