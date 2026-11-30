@@ -1,4 +1,3 @@
-
 package codewriter;
 
 import java.io.IOException;
@@ -9,6 +8,9 @@ public class CodeWriter implements AutoCloseable {
     private final Writer output;
     private int labelCounter = 0;
     private String fileName;
+
+
+    private String currentFunction = "global";
 
     public CodeWriter(Writer output) {
         this.output = output;
@@ -312,6 +314,36 @@ public class CodeWriter implements AutoCloseable {
         output.write("D=M\n");
     }
 
+
+    // Controle de fluxo: label, goto e if-goto
+
+    public void writeLabel(String label) throws IOException {
+        output.write("(" + scopedLabel(label) + ")\n");
+    }
+
+    public void writeGoto(String label) throws IOException {
+        output.write("@" + scopedLabel(label) + "\n");
+        output.write("0;JMP\n");
+    }
+
+    public void writeIf(String label) throws IOException {
+        // Desempilha a condição e salta se ela for diferente de zero
+        writePopD();
+
+        output.write("@" + scopedLabel(label) + "\n");
+        output.write("D;JNE\n");
+    }
+
+
+    private String scopedLabel(String label) {
+        if (label == null || !label.matches("[A-Za-z_.:][A-Za-z0-9_.:]*")) {
+            throw new IllegalArgumentException(
+                    "Rótulo inválido: " + label
+            );
+        }
+
+        return currentFunction + "$" + label;
+    }
 
     @Override
     public void close() throws IOException {

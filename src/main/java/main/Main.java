@@ -1,14 +1,13 @@
-
 package main;
-
-import codewriter.CodeWriter;
-import parser.Parser;
 
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+
+import codewriter.CodeWriter;
+import parser.Parser;
 
 public class Main {
 
@@ -77,6 +76,18 @@ public class Main {
                                     parser.arg1(),
                                     parser.arg2()
                             );
+                            break;
+
+                        case "C_LABEL":
+                            writer.writeLabel(parser.arg1());
+                            break;
+
+                        case "C_GOTO":
+                            writer.writeGoto(parser.arg1());
+                            break;
+
+                        case "C_IF":
+                            writer.writeIf(parser.arg1());
                             break;
 
                         default:

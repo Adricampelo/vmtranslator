@@ -1,4 +1,3 @@
-
 package codewriter;
 
 import org.junit.jupiter.api.Test;
@@ -365,4 +364,63 @@ class CodeWriterTest {
     }
 
 
+    @Test
+    void deveTraduzirLabel() throws IOException {
+        StringWriter output = new StringWriter();
+
+        try (CodeWriter writer = new CodeWriter(output)) {
+            writer.writeLabel("LOOP_START");
+        }
+
+        assertEquals("(global$LOOP_START)\n", output.toString());
+    }
+
+    @Test
+    void deveTraduzirGoto() throws IOException {
+        StringWriter output = new StringWriter();
+
+        try (CodeWriter writer = new CodeWriter(output)) {
+            writer.writeGoto("LOOP_START");
+        }
+
+        assertEquals("""
+                @global$LOOP_START
+                0;JMP
+                """, output.toString());
+    }
+
+    @Test
+    void deveTraduzirIfGoto() throws IOException {
+        StringWriter output = new StringWriter();
+
+        try (CodeWriter writer = new CodeWriter(output)) {
+            writer.writeIf("END");
+        }
+
+        assertEquals("""
+                @SP
+                AM=M-1
+                D=M
+                @global$END
+                D;JNE
+                """, output.toString());
+    }
+
+    @Test
+    void deveRejeitarRotuloInvalido() {
+        StringWriter output = new StringWriter();
+
+        try (CodeWriter writer = new CodeWriter(output)) {
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () -> writer.writeLabel("1INVALIDO")
+            );
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () -> writer.writeGoto("com espaço")
+            );
+        } catch (IOException e) {
+            fail("Não deveria ocorrer erro de escrita.", e);
+        }
+    }
 }
