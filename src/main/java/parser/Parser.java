@@ -74,6 +74,24 @@ public class Parser {
             case "not":
                 return "C_ARITHMETIC";
 
+            case "label":
+                return "C_LABEL";
+
+            case "goto":
+                return "C_GOTO";
+
+            case "if-goto":
+                return "C_IF";
+
+            case "function":
+                return "C_FUNCTION";
+
+            case "call":
+                return "C_CALL";
+
+            case "return":
+                return "C_RETURN";
+
             default:
                 throw new IllegalArgumentException(
                         "Comando VM desconhecido: " + parts[0]
@@ -87,8 +105,15 @@ public class Parser {
         }
 
         String[] parts = currentCommand.split("\\s+");
+        String type = commandType();
 
-        if (commandType().equals("C_ARITHMETIC")) {
+        if (type.equals("C_RETURN")) {
+            throw new IllegalStateException(
+                    "O comando return não possui primeiro argumento."
+            );
+        }
+
+        if (type.equals("C_ARITHMETIC")) {
             return parts[0];
         }
 
@@ -106,14 +131,18 @@ public class Parser {
             throw new IllegalStateException("Nenhum comando foi carregado.");
         }
 
-        String[] parts = currentCommand.split("\\s+");
+        String type = commandType();
 
-        if (!commandType().equals("C_PUSH")
-                && !commandType().equals("C_POP")) {
+        if (!type.equals("C_PUSH")
+                && !type.equals("C_POP")
+                && !type.equals("C_FUNCTION")
+                && !type.equals("C_CALL")) {
             throw new IllegalStateException(
                     "Este comando não possui segundo argumento."
             );
         }
+
+        String[] parts = currentCommand.split("\\s+");
 
         if (parts.length != 3) {
             throw new IllegalArgumentException(

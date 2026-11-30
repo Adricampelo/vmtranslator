@@ -56,4 +56,78 @@ class ParserTest {
         assertEquals("local", parser.arg1());
         assertEquals(2, parser.arg2());
     }
+
+    @Test
+    void deveIdentificarComandosDeFluxo() throws IOException {
+        Path arquivo = tempDir.resolve("Fluxo.vm");
+
+        Files.writeString(arquivo, """
+                label LOOP
+                goto LOOP
+                if-goto LOOP
+                """);
+
+        Parser parser = new Parser(arquivo);
+
+        String[] tipos = {"C_LABEL", "C_GOTO", "C_IF"};
+
+        for (String tipo : tipos) {
+            assertTrue(parser.hasMoreCommands());
+            parser.advance();
+
+            assertEquals(tipo, parser.commandType());
+            assertEquals("LOOP", parser.arg1());
+        }
+
+        assertFalse(parser.hasMoreCommands());
+    }
+
+    @Test
+    void deveIdentificarComandosFunctionECall() throws IOException {
+        Path arquivo = tempDir.resolve("Funcoes.vm");
+
+        Files.writeString(arquivo, """
+                function Main.main 2
+                call Main.main 2
+                """);
+
+        Parser parser = new Parser(arquivo);
+
+        parser.advance();
+
+        assertEquals("C_FUNCTION", parser.commandType());
+        assertEquals("Main.main", parser.arg1());
+        assertEquals(2, parser.arg2());
+
+        parser.advance();
+
+        assertEquals("C_CALL", parser.commandType());
+        assertEquals("Main.main", parser.arg1());
+        assertEquals(2, parser.arg2());
+
+        assertFalse(parser.hasMoreCommands());
+    }
+
+    @Test
+    void deveIdentificarReturnSemArgumentos() throws IOException {
+        Path arquivo = tempDir.resolve("Return.vm");
+
+        Files.writeString(arquivo, "return");
+
+        Parser parser = new Parser(arquivo);
+
+        parser.advance();
+
+        assertEquals("C_RETURN", parser.commandType());
+
+        assertThrows(
+                IllegalStateException.class,
+                parser::arg1
+        );
+
+        assertThrows(
+                IllegalStateException.class,
+                parser::arg2
+        );
+    }
 }
