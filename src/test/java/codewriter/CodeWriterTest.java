@@ -150,4 +150,74 @@ class CodeWriterTest {
         }
     }
 
+
+    @Test
+    void deveTraduzirEq() throws IOException {
+        StringWriter output = new StringWriter();
+
+        try (CodeWriter writer = new CodeWriter(output)) {
+            writer.writeArithmetic("eq");
+        }
+
+        assertEquals("""
+            @SP
+            AM=M-1
+            D=M
+            A=A-1
+            D=M-D
+            @COMP_TRUE_0
+            D;JEQ
+            @SP
+            A=M-1
+            M=0
+            @COMP_END_0
+            0;JMP
+            (COMP_TRUE_0)
+            @SP
+            A=M-1
+            M=-1
+            (COMP_END_0)
+            """, output.toString());
+    }
+
+    @Test
+    void deveTraduzirGt() throws IOException {
+        StringWriter output = new StringWriter();
+
+        try (CodeWriter writer = new CodeWriter(output)) {
+            writer.writeArithmetic("gt");
+        }
+
+        assertTrue(output.toString().contains("D;JGT"));
+    }
+
+    @Test
+    void deveTraduzirLt() throws IOException {
+        StringWriter output = new StringWriter();
+
+        try (CodeWriter writer = new CodeWriter(output)) {
+            writer.writeArithmetic("lt");
+        }
+
+        assertTrue(output.toString().contains("D;JLT"));
+    }
+
+    @Test
+    void deveGerarRotulosUnicos() throws IOException {
+        StringWriter output = new StringWriter();
+
+        try (CodeWriter writer = new CodeWriter(output)) {
+            writer.writeArithmetic("eq");
+            writer.writeArithmetic("gt");
+        }
+
+        String assembly = output.toString();
+
+        assertTrue(assembly.contains("(COMP_TRUE_0)"));
+        assertTrue(assembly.contains("(COMP_END_0)"));
+        assertTrue(assembly.contains("(COMP_TRUE_1)"));
+        assertTrue(assembly.contains("(COMP_END_1)"));
+    }
+
+
 }
