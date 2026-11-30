@@ -90,6 +90,20 @@ public class Main {
                             writer.writeIf(parser.arg1());
                             break;
 
+                        case "C_FUNCTION":
+                            writer.writeFunction(
+                                    parser.arg1(),
+                                    parser.arg2()
+                            );
+                            break;
+
+                        case "C_CALL":
+                            writer.writeCall(
+                                    parser.arg1(),
+                                    parser.arg2()
+                            );
+                            break;
+
                         default:
                             throw new IllegalArgumentException(
                                     "Tipo de comando desconhecido: "

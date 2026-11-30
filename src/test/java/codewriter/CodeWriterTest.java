@@ -1,11 +1,13 @@
 package codewriter;
 
-import org.junit.jupiter.api.Test;
-
 import java.io.IOException;
 import java.io.StringWriter;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+import org.junit.jupiter.api.Test;
 class CodeWriterTest {
 
     @Test
@@ -418,6 +420,172 @@ class CodeWriterTest {
             assertThrows(
                     IllegalArgumentException.class,
                     () -> writer.writeGoto("com espaço")
+            );
+        } catch (IOException e) {
+            fail("Não deveria ocorrer erro de escrita.", e);
+        }
+    }
+
+
+    @Test
+    void deveTraduzirFunctionSemVariaveisLocais() throws IOException {
+        StringWriter output = new StringWriter();
+
+        try (CodeWriter writer = new CodeWriter(output)) {
+            writer.writeFunction("Main.main", 0);
+        }
+
+        assertEquals("(Main.main)\n", output.toString());
+    }
+
+    @Test
+    void deveInicializarVariaveisLocaisComZero() throws IOException {
+        StringWriter output = new StringWriter();
+
+        try (CodeWriter writer = new CodeWriter(output)) {
+            writer.writeFunction("SimpleFunction.test", 2);
+        }
+
+        assertEquals("""
+                (SimpleFunction.test)
+                @SP
+                A=M
+                M=0
+                @SP
+                M=M+1
+                @SP
+                A=M
+                M=0
+                @SP
+                M=M+1
+                """, output.toString());
+    }
+
+    @Test
+    void deveEscoparRotulosNaFuncaoCorrente() throws IOException {
+        StringWriter output = new StringWriter();
+
+        try (CodeWriter writer = new CodeWriter(output)) {
+            writer.writeFunction("Main.f", 0);
+            writer.writeLabel("LOOP");
+            writer.writeFunction("Main.g", 0);
+            writer.writeLabel("LOOP");
+        }
+
+        String assembly = output.toString();
+
+        assertTrue(assembly.contains("(Main.f$LOOP)"));
+        assertTrue(assembly.contains("(Main.g$LOOP)"));
+    }
+
+    @Test
+    void deveRejeitarFunctionInvalida() {
+        StringWriter output = new StringWriter();
+
+        try (CodeWriter writer = new CodeWriter(output)) {
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () -> writer.writeFunction("1Main", 0)
+            );
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () -> writer.writeFunction("Main.f", -1)
+            );
+        } catch (IOException e) {
+            fail("Não deveria ocorrer erro de escrita.", e);
+        }
+    }
+
+    @Test
+    void deveTraduzirCall() throws IOException {
+        StringWriter output = new StringWriter();
+
+        try (CodeWriter writer = new CodeWriter(output)) {
+            writer.writeFunction("Main.main", 0);
+            writer.writeCall("Main.soma", 2);
+        }
+
+        assertEquals("""
+                (Main.main)
+                @Main.main$ret.0
+                D=A
+                @SP
+                A=M
+                M=D
+                @SP
+                M=M+1
+                @LCL
+                D=M
+                @SP
+                A=M
+                M=D
+                @SP
+                M=M+1
+                @ARG
+                D=M
+                @SP
+                A=M
+                M=D
+                @SP
+                M=M+1
+                @THIS
+                D=M
+                @SP
+                A=M
+                M=D
+                @SP
+                M=M+1
+                @THAT
+                D=M
+                @SP
+                A=M
+                M=D
+                @SP
+                M=M+1
+                @SP
+                D=M
+                @7
+                D=D-A
+                @ARG
+                M=D
+                @SP
+                D=M
+                @LCL
+                M=D
+                @Main.soma
+                0;JMP
+                (Main.main$ret.0)
+                """, output.toString());
+    }
+
+    @Test
+    void deveGerarRotulosDeRetornoUnicos() throws IOException {
+        StringWriter output = new StringWriter();
+
+        try (CodeWriter writer = new CodeWriter(output)) {
+            writer.writeFunction("Main.main", 0);
+            writer.writeCall("Main.f", 0);
+            writer.writeCall("Main.f", 0);
+        }
+
+        String assembly = output.toString();
+
+        assertTrue(assembly.contains("(Main.main$ret.0)"));
+        assertTrue(assembly.contains("(Main.main$ret.1)"));
+    }
+
+    @Test
+    void deveRejeitarCallInvalido() {
+        StringWriter output = new StringWriter();
+
+        try (CodeWriter writer = new CodeWriter(output)) {
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () -> writer.writeCall("Main.f", -1)
+            );
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () -> writer.writeCall("com espaço", 0)
             );
         } catch (IOException e) {
             fail("Não deveria ocorrer erro de escrita.", e);

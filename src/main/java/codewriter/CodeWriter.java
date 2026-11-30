@@ -9,8 +9,10 @@ public class CodeWriter implements AutoCloseable {
     private int labelCounter = 0;
     private String fileName;
 
-
     private String currentFunction = "global";
+
+    // Contador dos rótulos de retorno: cada call precisa do seu próprio rótulo
+    private int returnCounter = 0;
 
     public CodeWriter(Writer output) {
         this.output = output;
@@ -343,6 +345,92 @@ public class CodeWriter implements AutoCloseable {
         }
 
         return currentFunction + "$" + label;
+    }
+
+    // ---------------------------------------------------------------
+    // Declaração de função: function f nVars
+    // ---------------------------------------------------------------
+
+    public void writeFunction(String functionName, int numLocals)
+            throws IOException {
+
+        validateSymbol(functionName, "Nome de função inválido: ");
+
+        if (numLocals < 0) {
+            throw new IllegalArgumentException(
+                    "Número de variáveis locais inválido: " + numLocals
+            );
+        }
+
+        // A partir daqui, os rótulos label/goto/if-goto pertencem a esta função
+        currentFunction = functionName;
+
+        output.write("(" + functionName + ")\n");
+
+        for (int i = 0; i < numLocals; i++) {
+            output.write("@SP\n");
+            output.write("A=M\n");
+            output.write("M=0\n");
+            output.write("@SP\n");
+            output.write("M=M+1\n");
+        }
+    }
+
+    private void validateSymbol(String symbol, String message) {
+        if (symbol == null
+                || !symbol.matches("[A-Za-z_.:][A-Za-z0-9_.:$]*")) {
+            throw new IllegalArgumentException(message + symbol);
+        }
+    }
+
+    // Chamada de função: call f nArgs
+
+    public void writeCall(String functionName, int numArgs)
+            throws IOException {
+
+        validateSymbol(functionName, "Nome de função inválido: ");
+
+        if (numArgs < 0) {
+            throw new IllegalArgumentException(
+                    "Número de argumentos inválido: " + numArgs
+            );
+        }
+
+        // Rótulo de retorno único: chamador$ret.i
+        String returnLabel = currentFunction + "$ret." + returnCounter++;
+
+        // push retAddr
+        output.write("@" + returnLabel + "\n");
+        output.write("D=A\n");
+        writePushD();
+
+        // push LCL, ARG, THIS, THAT: salva o estado do chamador
+        for (String segment : new String[] {"LCL", "ARG", "THIS", "THAT"}) {
+            output.write("@" + segment + "\n");
+            output.write("D=M\n");
+            writePushD();
+        }
+
+        // ARG = SP - 5 - nArgs
+        output.write("@SP\n");
+        output.write("D=M\n");
+        output.write("@" + (5 + numArgs) + "\n");
+        output.write("D=D-A\n");
+        output.write("@ARG\n");
+        output.write("M=D\n");
+
+        // LCL = SP
+        output.write("@SP\n");
+        output.write("D=M\n");
+        output.write("@LCL\n");
+        output.write("M=D\n");
+
+        // goto f
+        output.write("@" + functionName + "\n");
+        output.write("0;JMP\n");
+
+        // (retAddr)
+        output.write("(" + returnLabel + ")\n");
     }
 
     @Override
