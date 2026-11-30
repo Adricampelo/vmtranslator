@@ -220,4 +220,149 @@ class CodeWriterTest {
     }
 
 
+    @Test
+    void deveTraduzirPushLocal() throws IOException {
+        StringWriter output = new StringWriter();
+
+        try (CodeWriter writer = new CodeWriter(output)) {
+            writer.writePushPop("push", "local", 2);
+        }
+
+        assertEquals("""
+            @LCL
+            D=M
+            @2
+            A=D+A
+            D=M
+            @SP
+            A=M
+            M=D
+            @SP
+            M=M+1
+            """, output.toString());
+    }
+
+    @Test
+    void deveTraduzirPopArgument() throws IOException {
+        StringWriter output = new StringWriter();
+
+        try (CodeWriter writer = new CodeWriter(output)) {
+            writer.writePushPop("pop", "argument", 1);
+        }
+
+        assertEquals("""
+            @ARG
+            D=M
+            @1
+            D=D+A
+            @R13
+            M=D
+            @SP
+            AM=M-1
+            D=M
+            @R13
+            A=M
+            M=D
+            """, output.toString());
+    }
+
+    @Test
+    void deveTraduzirPushThis() throws IOException {
+        StringWriter output = new StringWriter();
+
+        try (CodeWriter writer = new CodeWriter(output)) {
+            writer.writePushPop("push", "this", 0);
+        }
+
+        assertTrue(output.toString().contains("@THIS"));
+        assertTrue(output.toString().contains("A=D+A"));
+    }
+
+    @Test
+    void deveTraduzirPopThat() throws IOException {
+        StringWriter output = new StringWriter();
+
+        try (CodeWriter writer = new CodeWriter(output)) {
+            writer.writePushPop("pop", "that", 3);
+        }
+
+        assertTrue(output.toString().contains("@THAT"));
+        assertTrue(output.toString().contains("@R13"));
+    }
+
+    @Test
+    void deveTraduzirPushTemp() throws IOException {
+        StringWriter output = new StringWriter();
+
+        try (CodeWriter writer = new CodeWriter(output)) {
+            writer.writePushPop("push", "temp", 3);
+        }
+
+        assertTrue(output.toString().startsWith("@8\nD=M\n"));
+    }
+
+    @Test
+    void deveTraduzirPopPointer() throws IOException {
+        StringWriter output = new StringWriter();
+
+        try (CodeWriter writer = new CodeWriter(output)) {
+            writer.writePushPop("pop", "pointer", 1);
+        }
+
+        assertTrue(output.toString().contains("@4\nM=D\n"));
+    }
+
+    @Test
+    void deveTraduzirPushStatic() throws IOException {
+        StringWriter output = new StringWriter();
+
+        try (CodeWriter writer = new CodeWriter(output)) {
+            writer.setFileName("Main.vm");
+            writer.writePushPop("push", "static", 2);
+        }
+
+        assertTrue(output.toString().startsWith("@Main.2\nD=M\n"));
+    }
+
+    @Test
+    void deveTraduzirPopStatic() throws IOException {
+        StringWriter output = new StringWriter();
+
+        try (CodeWriter writer = new CodeWriter(output)) {
+            writer.setFileName("Main.vm");
+            writer.writePushPop("pop", "static", 3);
+        }
+
+        assertTrue(output.toString().contains("@Main.3\nM=D\n"));
+    }
+
+    @Test
+    void deveRejeitarPopConstant() {
+        StringWriter output = new StringWriter();
+
+        try (CodeWriter writer = new CodeWriter(output)) {
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () -> writer.writePushPop("pop", "constant", 1)
+            );
+        } catch (IOException e) {
+            fail("Não deveria ocorrer erro de escrita.", e);
+        }
+    }
+
+    @Test
+    void deveRejeitarIndiceInvalidoDePointer() {
+        StringWriter output = new StringWriter();
+
+        try (CodeWriter writer = new CodeWriter(output)) {
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () -> writer.writePushPop("push", "pointer", 2)
+            );
+        } catch (IOException e) {
+            fail("Não deveria ocorrer erro de escrita.", e);
+        }
+    }
+
+
 }

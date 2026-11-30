@@ -8,11 +8,15 @@ public class CodeWriter implements AutoCloseable {
 
     private final Writer output;
     private int labelCounter = 0;
+    private String fileName;
 
     public CodeWriter(Writer output) {
         this.output = output;
     }
 
+    public void setFileName(String fileName) {
+        this.fileName = fileName.replaceFirst("\\.vm$", "");
+    }
     public void writePushConstant(int value) throws IOException {
         output.write("@" + value + "\n");
         output.write("D=A\n");
@@ -129,6 +133,183 @@ public class CodeWriter implements AutoCloseable {
 
 
         output.write("(" + endLabel + ")\n");
+    }
+
+
+    public void writePushPop(String command, String segment, int index)
+            throws IOException {
+
+        if (!command.equals("push") && !command.equals("pop")) {
+            throw new IllegalArgumentException(
+                    "Comando inválido: " + command
+            );
+        }
+
+        if (index < 0 || index > 32767) {
+            throw new IllegalArgumentException(
+                    "Índice inválido: " + index
+            );
+        }
+
+        if (segment.equals("constant")) {
+            if (command.equals("pop")) {
+                throw new IllegalArgumentException(
+                        "Não é permitido executar pop constant."
+                );
+            }
+
+            writePushConstant(index);
+            return;
+        }
+
+        switch (segment) {
+            case "local":
+            case "argument":
+            case "this":
+            case "that":
+                writeBaseSegment(command, segment, index);
+                break;
+
+            case "temp":
+                if (index > 7) {
+                    throw new IllegalArgumentException(
+                            "Índice do segmento temp deve estar entre 0 e 7."
+                    );
+                }
+                writeFixedSegment(command, 5 + index);
+                break;
+
+            case "pointer":
+                if (index > 1) {
+                    throw new IllegalArgumentException(
+                            "Índice do segmento pointer deve ser 0 ou 1."
+                    );
+                }
+                writeFixedSegment(command, 3 + index);
+                break;
+
+            case "static":
+                if (index > 239) {
+                    throw new IllegalArgumentException(
+                            "Índice do segmento static deve estar entre 0 e 239."
+                    );
+                }
+
+                if (fileName == null || fileName.isBlank()) {
+                    throw new IllegalStateException(
+                            "Nome do arquivo não definido para o segmento static."
+                    );
+                }
+
+                writeStaticSegment(command, index);
+                break;
+
+            default:
+                throw new IllegalArgumentException(
+                        "Segmento desconhecido: " + segment
+                );
+        }
+    }
+
+    private void writeBaseSegment(
+            String command, String segment, int index
+    ) throws IOException {
+
+        String base;
+
+        switch (segment) {
+            case "local":
+                base = "LCL";
+                break;
+            case "argument":
+                base = "ARG";
+                break;
+            case "this":
+                base = "THIS";
+                break;
+            case "that":
+                base = "THAT";
+                break;
+            default:
+                throw new IllegalArgumentException("Segmento inválido.");
+        }
+
+        if (command.equals("push")) {
+            output.write("@" + base + "\n");
+            output.write("D=M\n");
+            output.write("@" + index + "\n");
+            output.write("A=D+A\n");
+            output.write("D=M\n");
+
+            writePushD();
+
+        } else {
+            // Calcula o endereço de destino
+            output.write("@" + base + "\n");
+            output.write("D=M\n");
+            output.write("@" + index + "\n");
+            output.write("D=D+A\n");
+            output.write("@R13\n");
+            output.write("M=D\n");
+
+            // Retira o valor do topo da pilha
+            writePopD();
+
+            // Armazena no endereço calculado
+            output.write("@R13\n");
+            output.write("A=M\n");
+            output.write("M=D\n");
+        }
+    }
+
+    private void writeFixedSegment(String command, int address)
+            throws IOException {
+
+        if (command.equals("push")) {
+            output.write("@" + address + "\n");
+            output.write("D=M\n");
+
+            writePushD();
+
+        } else {
+            writePopD();
+
+            output.write("@" + address + "\n");
+            output.write("M=D\n");
+        }
+    }
+
+    private void writeStaticSegment(String command, int index)
+            throws IOException {
+
+        String symbol = fileName + "." + index;
+
+        if (command.equals("push")) {
+            output.write("@" + symbol + "\n");
+            output.write("D=M\n");
+
+            writePushD();
+
+        } else {
+            writePopD();
+
+            output.write("@" + symbol + "\n");
+            output.write("M=D\n");
+        }
+    }
+
+    private void writePushD() throws IOException {
+        output.write("@SP\n");
+        output.write("A=M\n");
+        output.write("M=D\n");
+        output.write("@SP\n");
+        output.write("M=M+1\n");
+    }
+
+    private void writePopD() throws IOException {
+        output.write("@SP\n");
+        output.write("AM=M-1\n");
+        output.write("D=M\n");
     }
 
 
