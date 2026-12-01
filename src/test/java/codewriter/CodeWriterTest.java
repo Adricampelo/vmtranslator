@@ -643,4 +643,31 @@ class CodeWriterTest {
                 0;JMP
                 """, output.toString());
     }
+
+
+    @Test
+    void deveTraduzirBootstrap() throws IOException {
+        StringWriter output = new StringWriter();
+
+        try (CodeWriter writer = new CodeWriter(output)) {
+            writer.writeInit();
+        }
+
+        String assembly = output.toString();
+
+        // SP = 256 logo no início
+        assertTrue(assembly.startsWith("""
+                // bootstrap
+                @256
+                D=A
+                @SP
+                M=D
+                """));
+
+        // seguido de um call Sys.init 0 completo
+        assertTrue(assembly.contains("@Bootstrap$ret.0\nD=A\n"));
+        assertTrue(assembly.contains("@5\nD=D-A\n@ARG\nM=D\n"));
+        assertTrue(assembly.contains("@Sys.init\n0;JMP\n"));
+        assertTrue(assembly.endsWith("(Bootstrap$ret.0)\n"));
+    }
 }

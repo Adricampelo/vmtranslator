@@ -479,6 +479,47 @@ public class CodeWriter implements AutoCloseable {
         output.write("0;JMP\n");
     }
 
+   
+    // Bootstrap
+    
+
+    public void writeInit() throws IOException {
+        output.write("// bootstrap\n");
+
+        // SP = 256
+        output.write("@256\n");
+        output.write("D=A\n");
+        output.write("@SP\n");
+        output.write("M=D\n");
+
+    
+    
+        currentFunction = "Bootstrap";
+        writeCall("Sys.init", 0);
+    }
+
+    @Override
+    public void close() throws IOException {
+        output.close();
+    }
+
+    // Bootstrap
+
+    public void writeInit() throws IOException {
+        output.write("// bootstrap\n");
+
+        // SP = 256
+        output.write("@256\n");
+        output.write("D=A\n");
+        output.write("@SP\n");
+        output.write("M=D\n");
+
+        // O bootstrap é um call completo (e não um simples goto):
+        // empilha o frame e deixa SP = 261, LCL = 261 e ARG = 256.
+        currentFunction = "Bootstrap";
+        writeCall("Sys.init", 0);
+    }
+
     @Override
     public void close() throws IOException {
         output.close();
