@@ -316,9 +316,7 @@ public class CodeWriter implements AutoCloseable {
         output.write("D=M\n");
     }
 
-
     // Controle de fluxo: label, goto e if-goto
-
 
     public void writeLabel(String label) throws IOException {
         output.write("(" + scopedLabel(label) + ")\n");
@@ -368,7 +366,7 @@ public class CodeWriter implements AutoCloseable {
 
         output.write("(" + functionName + ")\n");
 
-
+        // Aloca e zera as variáveis locais: push constant 0, nVars vezes.
         for (int i = 0; i < numLocals; i++) {
             output.write("@SP\n");
             output.write("A=M\n");
@@ -445,6 +443,7 @@ public class CodeWriter implements AutoCloseable {
         output.write("@R13\n");
         output.write("M=D\n");
 
+        // retAddr = *(endFrame - 5) (guardado em R14).
 
         output.write("@5\n");
         output.write("A=D-A\n");
@@ -464,7 +463,7 @@ public class CodeWriter implements AutoCloseable {
         output.write("@SP\n");
         output.write("M=D\n");
 
-
+        // Restaura THAT, THIS, ARG e LCL, nesta ordem:
         for (String segment : new String[] {"THAT", "THIS", "ARG", "LCL"}) {
             output.write("@R13\n");
             output.write("AM=M-1\n");
@@ -479,9 +478,7 @@ public class CodeWriter implements AutoCloseable {
         output.write("0;JMP\n");
     }
 
-   
-    // Bootstrap
-    
+    // Bootstrap: SP = 256 e call Sys.init 0
 
     public void writeInit() throws IOException {
         output.write("// bootstrap\n");
@@ -492,29 +489,6 @@ public class CodeWriter implements AutoCloseable {
         output.write("@SP\n");
         output.write("M=D\n");
 
-    
-    
-        currentFunction = "Bootstrap";
-        writeCall("Sys.init", 0);
-    }
-
-    @Override
-    public void close() throws IOException {
-        output.close();
-    }
-
-    // Bootstrap
-
-    public void writeInit() throws IOException {
-        output.write("// bootstrap\n");
-
-        // SP = 256
-        output.write("@256\n");
-        output.write("D=A\n");
-        output.write("@SP\n");
-        output.write("M=D\n");
-
-        // O bootstrap é um call completo (e não um simples goto):
         // empilha o frame e deixa SP = 261, LCL = 261 e ARG = 256.
         currentFunction = "Bootstrap";
         writeCall("Sys.init", 0);
